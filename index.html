@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="교대근무">
+<meta name="theme-color" content="#3949ab">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>교대근무</title>
+<style>
+:root{--bg:#fdf8ff;--fg:#1c1b1f;--sub:#6b6b6b;--card:#ece6f0;--line:#c9c5d0;--pri:#3949ab;--red:#e53935;--blue:#4285f4;--today:#dfe0ff;--sheet:#fff}
+html[data-theme=dark]{--bg:#141218;--fg:#e9e3ea;--sub:#a09ca6;--card:#2b2930;--line:#4a4750;--pri:#aab4ff;--red:#ff8a80;--blue:#82b1ff;--today:#3a3a5c;--sheet:#211f26}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.45;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+#app{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 92px)}
+h1{font-size:24px;margin:0 0 8px}h2{font-size:20px;margin:18px 0 8px}
+p{margin:6px 0}.sub{color:var(--sub);font-size:14px}.pri{color:var(--pri)}.red{color:var(--red)}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+.btn{display:block;width:100%;padding:13px 14px;margin:8px 0;border:1.5px solid var(--line);border-radius:26px;background:transparent;text-align:center}
+.btn.fill{background:var(--pri);border-color:var(--pri);color:#fff}html[data-theme=dark] .btn.fill{color:#14163a}
+.btn.half{display:inline-block;width:auto;flex:1}
+.txt{border:0;background:transparent;color:var(--pri);padding:10px 6px;font-weight:600}
+.txt.red{color:var(--red)}
+.row{display:flex;align-items:center;gap:8px}.wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.grow{flex:1;min-width:0}
+.card{background:var(--card);border-radius:18px;padding:14px 16px;margin:12px 0}
+.b{display:inline-flex;align-items:center;justify-content:center;width:var(--z,40px);height:var(--z,40px);border-radius:calc(var(--z,40px)/3);color:#fff;font-weight:700;font-size:calc(var(--z,40px)*.42);flex:none;border:0;padding:0}
+.b.two{font-size:calc(var(--z,40px)*.32)}
+.b.cur{outline:3px solid var(--fg);outline-offset:2px}
+.chip{border:1.5px solid var(--line);border-radius:10px;background:transparent;padding:7px 12px;font-size:15px}
+.chip.on{background:var(--today);border-color:var(--pri)}
+.big{font-size:32px;font-weight:700;line-height:1.2}
+.week7{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cal .wd{font-size:13px;color:var(--sub);padding:4px 0}
+.cell{min-height:84px;padding-top:4px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;overflow:hidden;border:0;background:transparent;font-size:14px}
+.cell.today{background:var(--today)}.cell .s{font-size:10px;line-height:12px;max-width:100%;white-space:nowrap;overflow:hidden;color:var(--sub)}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tbl table{border-collapse:collapse}.tbl td,.tbl th{padding:3px;text-align:center;font-weight:400;font-size:12px;white-space:nowrap}
+.tbl td.n{text-align:right;font-size:15px;max-width:90px;overflow:hidden;text-overflow:ellipsis;padding-right:8px}
+.tbl .free{background:rgba(129,199,132,.33)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;max-width:140px;border:0;background:transparent;padding:8px 0 10px;font-size:13px}
+nav button span{display:block;font-size:22px;border-radius:16px;margin:0 auto 2px;width:64px;padding:2px 0}
+nav button.on span{background:var(--today)}nav button.on{font-weight:700}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--sheet);width:100%;max-width:560px;max-height:88vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px)}
+input[type=text],input[type=number],input[type=time],textarea{font:inherit;font-size:17px;color:var(--fg);background:transparent;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input[type=time]{width:auto;min-width:150px}.tm{margin-top:8px}.tm span{white-space:nowrap}.tm span:first-child{min-width:42px}input[type=number]{width:90px}
+label.sw{display:flex;align-items:center;gap:10px;padding:8px 0}label.sw input{width:22px;height:22px}
+.note{display:flex;align-items:center;gap:6px;padding:4px 0}.note span{flex:1;white-space:pre-wrap;word-break:break-word}
+.dot{width:28px;height:28px;border-radius:14px;border:0;flex:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+const KEY='shiftweb1';
+const DEF=[
+ {id:'D',name:'주간',short:'주',color:'#C77700',work:true,start:420,end:1140,before:90},
+ {id:'N',name:'야간',short:'야',color:'#3949AB',work:true,start:1140,end:420,before:90},
+ {id:'E',name:'오후',short:'오',color:'#AD1457',work:true,start:900,end:1380,before:90},
+ {id:'G',name:'당직',short:'당',color:'#5D4037',work:true,start:540,end:540,before:90},
+ {id:'W',name:'일근',short:'일',color:'#00695C',work:true,start:540,end:1080,before:90},
+ {id:'B',name:'비번',short:'비',color:'#607D8B',work:false,start:-1,end:-1,before:90},
+ {id:'O',name:'휴무',short:'휴',color:'#2E7D32',work:false,start:-1,end:-1,before:90},
+ {id:'V',name:'연차',short:'연',color:'#00838F',work:false,start:-1,end:-1,before:90}];
+const COLORS=['#C77700','#3949AB','#AD1457','#2E7D32','#00695C','#6A1B9A','#5D4037','#607D8B','#C62828'];
+const PRESETS=[
+ ['2교대',[['주주야야휴휴','DDNNOO'],['주야휴휴','DNOO'],['주야 맞교대 (하루씩)','DN'],['1주 주간 · 1주 야간 (주말 휴무)','DDDDDOONNNNNOO'],['주주주야야야휴휴휴','DDDNNNOOO']]],
+ ['3조 2교대',[['주야비','DNB'],['주주야야비비','DDNNBB'],['주주주야야야비비비','DDDNNNBBB'],['5일씩','DDDDDBNNNNNBOOO']]],
+ ['4조 2교대',[['주야비휴','DNBO'],['주주야야비휴휴휴','DDNNBOOO'],['주주야야휴휴휴휴','DDNNOOOO'],['주주비비야야비비','DDBBNNBB'],['주주주주휴휴휴휴야야야야휴휴휴휴','DDDDOOOONNNNOOOO']]],
+ ['3교대',[['4조 3교대 (주주오오야야휴휴)','DDEENNOO'],['4조 3교대 (5일씩)','DDDDDOEEEEEOONNNNNOO'],['5조 3교대 (주주오오야야휴휴휴휴)','DDEENNOOOO'],['3조 3교대 (1주씩)','DDDDDDOEEEEEEONNNNNNO']]],
+ ['격일·당직',[['격일 (당번·비번)','GB'],['당비비','GBB'],['당비휴','GBO'],['24시간 근무 · 72시간 휴식','GBBB']]],
+ ['평일 근무',[['월~금 근무','WWWWWOO']]]];
+const HOL={};
+('2026-12-25 성탄절|2027-01-01 새해|2027-02-06 설 연휴|2027-02-07 설날|2027-02-08 설 연휴|2027-02-09 대체공휴일|2027-03-01 삼일절|2027-05-01 노동절|2027-05-03 대체공휴일|2027-05-05 어린이날|2027-05-13 부처님오신날|2027-06-06 현충일|2027-07-17 제헌절|2027-07-19 대체공휴일|2027-08-15 광복절|2027-08-16 대체공휴일|2027-09-14 추석 연휴|2027-09-15 추석|2027-09-16 추석 연휴|2027-10-03 개천절|2027-10-04 대체공휴일|2027-10-09 한글날|2027-10-11 대체공휴일|2027-12-25 성탄절|2027-12-27 대체공휴일|2028-01-01 새해|2028-01-26 설 연휴|2028-01-27 설날|2028-01-28 설 연휴|2028-03-01 삼일절|2028-04-12 국회의원선거|2028-05-01 노동절|2028-05-02 부처님오신날|2028-05-05 어린이날|2028-06-06 현충일|2028-07-17 제헌절|2028-08-15 광복절|2028-10-02 추석 연휴|2028-10-03 추석·개천절|2028-10-04 추석 연휴|2028-10-05 대체공휴일|2028-10-09 한글날|2028-12-25 성탄절').split('|').forEach(x=>HOL[x.slice(0,10)]=x.slice(11));
+const WEEK=['일','월','화','수','목','금','토'];
+
+/* ---------- 날짜와 계산 ---------- */
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const parse=s=>{const a=s.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])};
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const diff=(a,b)=>Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const mod=(a,n)=>((a%n)+n)%n;
+const hm=m=>p2(Math.floor(m/60)%24)+':'+p2(m%60);
+const dayText=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일('+WEEK[d.getDay()]+')';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function blank(){return {v:1,shifts:JSON.parse(JSON.stringify(DEF)),segments:[],overrides:{},notes:[],people:[],holidayOff:false,theme:0,tip:true}}
+function clean(j){ // 읽은 기록을 검사해 빠진 칸을 채운다
+  const b=blank(); if(!j||!Array.isArray(j.shifts)||!j.shifts.length) return b;
+  const sh=x=>({id:String(x.id),name:String(x.name||'').slice(0,20),short:String(x.short||'?').slice(0,2),color:/^#[0-9a-fA-F]{6}$/.test(x.color)?x.color:'#607D8B',work:!!x.work,
+    start:Number.isInteger(x.start)&&x.start>=0&&x.start<1440?x.start:-1,end:Number.isInteger(x.end)&&x.end>=0&&x.end<1440?x.end:-1,before:Number.isInteger(x.before)?Math.min(720,Math.max(0,x.before)):90});
+  const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s);
+  const seg=x=>({from:isDate(x.from)?x.from:ymd(today()),cycle:Array.isArray(x.cycle)?x.cycle.map(String).slice(0,400):[],index:Number.isInteger(x.index)?x.index:0});
+  const ov=o=>{const r={};Object.keys(o||{}).forEach(k=>{if(isDate(k))r[k]=String(o[k])});return r};
+  return {v:1,shifts:j.shifts.map(sh),segments:(j.segments||[]).map(seg),overrides:ov(j.overrides),
+    notes:(j.notes||[]).filter(n=>n&&isDate(n.date)).map(n=>({id:Number(n.id)||Date.now(),date:n.date,text:String(n.text||'').slice(0,1000)})),
+    people:(j.people||[]).filter(p=>p&&Array.isArray(p.shifts)).map(p=>({name:String(p.name||'').slice(0,20),shifts:p.shifts.map(sh),segments:(p.segments||[]).map(seg),overrides:ov(p.overrides)})),
+    holidayOff:!!j.holidayOff,theme:[0,1,2].includes(j.theme)?j.theme:0,tip:j.tip!==false};
+}
+function load(){try{return clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){return blank()}}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('저장하지 못했어요. 사파리의 "개인정보 보호 브라우징"에서는 저장이 안 돼요.')}}
+
+function idOn(segs,over,d){
+  const k=ymd(d); if(over[k]) return over[k];
+  let seg=null; for(const s of segs) if(s.from<=k&&(!seg||s.from>seg.from)) seg=s;
+  if(!seg) for(const s of segs) if(!seg||s.from<seg.from) seg=s;
+  if(!seg||!seg.cycle.length) return null;
+  return seg.cycle[mod(diff(parse(seg.from),d)+seg.index,seg.cycle.length)];
+}
+const find=(list,id)=>list.find(x=>x.id===id)||null;
+function mine(d){ // 그날 내 근무
+  const id=idOn(S.segments,S.overrides,d); if(!id) return null; const x=find(S.shifts,id);
+  if(!S.overrides[ymd(d)]&&S.holidayOff&&HOL[ymd(d)]&&x&&x.work) return find(S.shifts,'O')||x;
+  return x;
+}
+const theirs=(p,d)=>{const id=idOn(p.segments,p.overrides,d);return id?find(p.shifts,id):null};
+const timed=x=>x&&x.work&&x.start>=0&&x.end>=0;
+
+/* ---------- 화면 조각 ---------- */
+const badge=(x,z,extra)=>x?`<span class="b${x.short.length>1?' two':''}${extra||''}" style="background:${x.color};--z:${z}px">${esc(x.short)}</span>`:`<span style="display:inline-block;width:${z}px;height:${z}px"></span>`;
+const badgeBtn=(x,z,fn,cur)=>`<button class="b${x.short.length>1?' two':''}${cur?' cur':''}" style="background:${x.color};--z:${z}px" onclick="${fn}">${esc(x.short)}</button>`;
+let ui={tab:0,ym:null,setup:false,grp:'2교대',cycle:[],picked:null,who:null,modal:null};
+const standalone=()=>window.navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+
+function applyTheme(){const dark=S.theme===2||(S.theme===0&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';
+  const m=document.querySelector('meta[name=theme-color]'); if(m) m.content=dark?'#141218':'#fdf8ff'}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+
+function render(){
+  applyTheme(); const a=document.getElementById('app'); let h;
+  if(!S.segments.length||ui.setup) h=vSetup();
+  else h=[vToday,vMonth,vPeople,vMore][ui.tab]()+`<nav>${['오늘','달력','지인','설정'].map((t,i)=>`<button class="${ui.tab===i?'on':''}" onclick="go(${i})"><span>${['☀️','📅','👥','⚙️'][i]}</span>${t}</button>`).join('')}</nav>`;
+  a.innerHTML=h+vModal();
+}
+function go(i){ui.tab=i;ui.modal=null;render();window.scrollTo(0,0)}
+function closeModal(){ui.modal=null;render()}
+
+/* ---------- 처음 설정 ---------- */
+function cycleBuilder(fnAdd,fnDel,list){return `<div class="wrap">${list.filter(x=>x.id!=='V').map(x=>badgeBtn(x,46,`${fnAdd}('${x.id}')`)).join('')}<button class="txt" onclick="${fnDel}()">지우기</button></div>`}
+function step2(){return `<div class="card"><b>② 오늘은 이 중 어느 날인가요? 눌러 주세요</b><div class="wrap" style="margin-top:10px">${ui.cycle.map((id,i)=>{const x=find(S.shifts,id)||find(DEF,id);return x?badgeBtn(x,46,`setupDone(${i})`):''}).join('')}</div></div>`}
+function vSetup(){
+  const has=S.segments.length>0;
+  return `${has?'<button class="txt" onclick="ui.setup=false;render()">‹ 돌아가기</button>':''}
+  <h1>${has?'근무 순서 바꾸기':'내 근무 순서를 골라 주세요'}</h1>
+  <p>① 내 근무 순서를 고르고 ② 오늘이 그중 몇 번째 날인지 누르면 끝나요. 나중에 언제든 바꿀 수 있어요.</p>
+  <div class="wrap" style="margin:12px 0">${PRESETS.map(g=>`<button class="chip${ui.grp===g[0]?' on':''}" onclick="ui.grp='${g[0]}';render()">${g[0]}</button>`).join('')}</div>
+  ${PRESETS.find(g=>g[0]===ui.grp)[1].map(([n,k])=>ui.picked===n?`<button class="btn fill">✓ ${n}</button>${step2()}`:`<button class="btn" onclick="pickPreset('${n}','${k}')">${n}</button>`).join('')}
+  <button class="btn" onclick="ui.cycle=[];setupDone(0)">매달 바뀌는 근무표 (날짜에 직접 입력)</button>
+  <h2>목록에 없으면 직접 만들기</h2>
+  <p>내 근무를 한 바퀴 순서대로 누르세요. 예: 주 주 야 야 휴 휴</p>
+  ${cycleBuilder('setupAdd','setupDel',S.shifts)}
+  ${ui.cycle.length&&!ui.picked?step2():''}<div style="height:40px"></div>`;
+}
+function pickPreset(n,k){ui.picked=n;ui.cycle=k.split('');render()}
+function setupAdd(id){if(ui.picked){ui.cycle=[];ui.picked=null} if(ui.cycle.length<400)ui.cycle.push(id);render()}
+function setupDel(){ui.picked=null;ui.cycle.pop();render()}
+function setupDone(i){
+  const t=ymd(today()); S.segments=S.segments.filter(s=>s.from<t).concat([{from:t,cycle:ui.cycle.slice(),index:i}]);
+  ui.cycle.forEach(id=>{if(!find(S.shifts,id)){const d=find(DEF,id);if(d)S.shifts.push(JSON.parse(JSON.stringify(d)))}});
+  save();ui.setup=false;ui.cycle=[];ui.picked=null;ui.tab=0;render();window.scrollTo(0,0);
+}
+
+/* ---------- 오늘 ---------- */
+function alertText(d,x){if(!timed(x))return '';const a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,x.start-x.before);return `${ymd(a)===ymd(d)?'':dayText(a)+' '}${hm(a.getHours()*60+a.getMinutes())}`}
+function vToday(){
+  const t=today(),x=mine(t),k=ymd(t); let h=`<p style="font-size:22px;margin:0 0 12px">${dayText(t)}${HOL[k]?' <span class="red">'+HOL[k]+'</span>':''}</p>`;
+  if(!x) h+='<p>오늘 근무가 비어 있어요. 달력에서 넣어 주세요.</p>';
+  else{
+    let nx='';
+    if(!x.work) for(let i=1;i<=60;i++){const d=add(t,i),y=mine(d);if(y&&y.work){nx=`<div class="pri">다음 출근 ${dayText(d)} ${esc(y.name)}${timed(y)?' '+hm(y.start):''}</div>`;break}}
+    h+=`<div class="row" style="gap:16px">${badge(x,84)}<div><div class="big">오늘 ${esc(x.name)}</div>${timed(x)?`<div style="font-size:18px">${hm(x.start)} ~ ${hm(x.end)}</div>`:''}${nx}</div></div>`;
+  }
+  h+=`<div class="week7" style="margin:18px 0 6px;grid-template-columns:repeat(6,1fr)">${[1,2,3,4,5,6].map(i=>{const d=add(t,i);return `<div><div style="font-size:15px">${i===1?'내일':WEEK[d.getDay()]}</div>${badge(mine(d),44)}</div>`}).join('')}</div>`;
+  S.notes.filter(n=>n.date===k).forEach(n=>h+=`<p>• ${esc(n.text)}</p>`);
+  h+=`<div class="row"><button class="btn half" onclick="ui.modal={t:'times'};render()">출퇴근 시간</button><button class="btn half" onclick="ui.setup=true;render();window.scrollTo(0,0)">근무 순서 바꾸기</button></div>`;
+  if(S.people.length) h+=`<div class="card"><b>지인 근무</b>${table(7)}<div class="sub">한 달 치는 달력 위쪽에서 이름을 누르면 보여요</div></div>`;
+  else h+=`<button class="txt" onclick="openPerson()">+ 지인 근무 넣어 두고 여기서 바로 보기</button>`;
+  // 다음 출근과 알림 시각
+  for(let i=0;i<=60;i++){const d=add(t,i),y=mine(d);if(!timed(y))continue;const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,y.start);if(at<=new Date())continue;
+    h+=`<div class="card"><b style="font-size:19px">다음 출근 ${dayText(d)} ${hm(y.start)}</b><div>${esc(y.name)} · 출근 ${y.before}분 전은 ${alertText(d,y)}</div><div class="sub">이 웹 판은 알람을 직접 울리지 못해요. 설정 &gt; "폰 캘린더에 넣기"를 하면 폰 캘린더가 이 시각에 알려 줘요.</div></div>`;break}
+  if(S.tip&&!standalone()) h+=`<div class="card"><b>홈 화면에 넣어 앱처럼 쓰기</b><div>${isIOS()?'사파리 아래쪽 공유 버튼(네모에서 화살표가 나오는 그림)을 누르고 "홈 화면에 추가"를 고르세요.':'브라우저 메뉴(⋮)에서 "홈 화면에 추가" 또는 "앱 설치"를 고르세요.'}</div><div class="sub">홈 화면에 넣은 것과 브라우저에서 연 것은 기록이 따로 저장돼요. 먼저 홈 화면에 넣고 거기서 설정하세요.</div><button class="txt" onclick="S.tip=false;save();render()">알겠어요, 그만 보기</button></div>`;
+  return h;
+}
+function table(days){
+  const t=today(),rows=[['나',d=>mine(d)]].concat(S.people.map(p=>[p.name,d=>theirs(p,d)]));
+  const ds=[];for(let i=0;i<days;i++)ds.push(add(t,i));
+  const free=ds.map(d=>rows.every(r=>{const x=r[1](d);return x&&!x.work}));
+  return `<div class="tbl"><table><tr><th></th>${ds.map((d,i)=>`<th class="${free[i]?'free':''}">${i===0?'오늘':d.getDate()+'<br>'+WEEK[d.getDay()]}</th>`).join('')}</tr>${rows.map(r=>`<tr><td class="n">${esc(r[0])}</td>${ds.map((d,i)=>`<td class="${free[i]?'free':''}">${badge(r[1](d),30)}</td>`).join('')}</tr>`).join('')}</table></div>${S.people.length?'<div class="sub">초록 칸은 모두 쉬는 날이에요</div>':''}`;
+}
+
+/* ---------- 달력 ---------- */
+function vMonth(){
+  if(!ui.ym){const t=today();ui.ym=[t.getFullYear(),t.getMonth()]}
+  const [y,m]=ui.ym,first=new Date(y,m,1),start=add(first,-first.getDay()),tk=ymd(today()),p=S.people.find(x=>x.name===ui.who)||null;
+  let h=`<div class="row"><button class="txt" style="font-size:22px" onclick="turn(-1)">◀</button><div class="grow" style="text-align:center;font-size:22px;font-weight:700" onclick="ui.ym=null;render()">${y}년 ${m+1}월</div><button class="txt" style="font-size:22px" onclick="turn(1)">▶</button></div>`;
+  if(S.people.length) h+=`<div class="wrap" style="margin:4px 0 8px"><button class="chip${!p?' on':''}" onclick="ui.who=null;render()">나</button>${S.people.map((x,i)=>`<button class="chip${p===x?' on':''}" onclick="ui.who=S.people[${i}].name;render()">${esc(x.name)}</button>`).join('')}</div>${p?`<p class="pri">${esc(p.name)} 근무표예요 (보기만 돼요)</p>`:''}`;
+  h+=`<div id="cal" class="cal"><div class="week7">${WEEK.map((w,i)=>`<div class="wd" style="${i===0?'color:var(--red)':i===6?'color:var(--blue)':''}">${w}</div>`).join('')}</div><div class="week7">`;
+  for(let i=0;i<42;i++){
+    const d=add(start,i); if(i%7===0&&i>0&&d.getMonth()!==m) break;
+    if(d.getMonth()!==m){h+='<div class="cell"></div>';continue}
+    const k=ymd(d),hol=HOL[k],col=d.getDay()===0||hol?'color:var(--red)':d.getDay()===6?'color:var(--blue)':'';
+    if(p) h+=`<div class="cell${k===tk?' today':''}"><span style="${col}">${d.getDate()}</span>${badge(theirs(p,d),34)}<span class="s">나 ${esc((mine(d)||{short:'-'}).short)}</span></div>`;
+    else{const lines=(hol?[`<span class="s" style="color:var(--red)">${esc(hol)}</span>`]:[]).concat(S.notes.filter(n=>n.date===k).map(n=>`<span class="s">${esc(n.text.split('\n')[0])}</span>`)).slice(0,2).join('');
+      h+=`<button class="cell${k===tk?' today':''}" onclick="openDay('${k}')"><span style="${col}">${d.getDate()}${S.overrides[k]?'•':''}</span>${badge(mine(d),34)}${lines}</button>`}
+  }
+  h+=`</div></div>${p?'':'<p class="sub" style="margin-top:10px">날짜를 누르면 그날 근무를 바꾸거나 메모를 적을 수 있어요. 옆으로 밀면 다른 달이 나와요.</p>'}`;
+  return h;
+}
+function turn(n){const d=new Date(ui.ym[0],ui.ym[1]+n,1);ui.ym=[d.getFullYear(),d.getMonth()];render()}
+let sx=null,sy=null;
+document.addEventListener('touchstart',e=>{const c=e.target.closest&&e.target.closest('#cal');if(c&&!ui.modal){sx=e.touches[0].clientX;sy=e.touches[0].clientY}else sx=null},{passive:true});
+document.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)turn(dx<0?1:-1)},{passive:true});
+
+function openDay(k){ui.modal={t:'day',k};render()}
+function setDay(k,id){S.overrides[k]=id;save();render()}
+function resetDay(k){delete S.overrides[k];save();render()}
+function addNote(k){const el=document.getElementById('note'),v=el.value.trim();if(!v)return;S.notes.push({id:Date.now(),date:k,text:v.slice(0,1000)});save();render()}
+function delNote(id){S.notes=S.notes.filter(n=>n.id!==id);save();render()}
+function mDay(k){
+  const d=parse(k),cur=mine(d);
+  return `<h2 style="margin-top:0">${dayText(d)}${HOL[k]?' <span class="red" style="font-size:15px">'+HOL[k]+'</span>':''}</h2>
+  <b>이 날 근무 바꾸기 (누르면 바로 바뀌어요)</b>
+  <div class="wrap" style="margin:10px 0;gap:12px">${S.shifts.map(x=>badgeBtn(x,44,`setDay('${k}','${x.id}')`,cur&&cur.id===x.id)).join('')}</div>
+  <p>지금: ${cur?esc(cur.name):'비어 있음'}</p>
+  ${S.overrides[k]?`<button class="txt" onclick="resetDay('${k}')">원래 근무로</button>`:''}
+  <b style="display:block;margin-top:10px">메모</b>
+  ${S.notes.filter(n=>n.date===k).map(n=>`<div class="note"><span>${esc(n.text)}</span><button class="txt red" onclick="delNote(${n.id})">삭제</button></div>`).join('')}
+  <textarea id="note" rows="2" placeholder="새 메모" style="margin-top:6px"></textarea>
+  <div class="row"><button class="btn half" onclick="addNote('${k}')">메모 추가</button><button class="btn half fill" onclick="if(document.getElementById('note').value.trim())addNote('${k}');closeModal()">확인</button></div>`;
+}
+
+/* ---------- 지인 ---------- */
+function vPeople(){
+  let h='<h1>지인 근무</h1>';
+  if(!S.people.length) h+='<p>가족이나 동료의 근무 순서를 넣어 두면, 오늘 화면과 달력에서 바로 볼 수 있어요. 상대가 이 앱을 안 써도 돼요.</p>';
+  else h+=`<p class="sub">오늘부터 2주</p>${table(14)}`;
+  h+='<button class="btn fill" onclick="openPerson()">+ 지인 근무 넣기</button>';
+  S.people.forEach((p,i)=>h+=`<div class="row"><span class="grow">${esc(p.name)}</span><button class="txt red" onclick="delPerson(${i})">빼기</button></div>`);
+  return h;
+}
+function openPerson(){ui.modal={t:'person',name:'',cycle:[]};render()}
+function delPerson(i){if(confirm(S.people[i].name+' 근무를 뺄까요?')){if(ui.who===S.people[i].name)ui.who=null;S.people.splice(i,1);save();render()}}
+function perAdd(id){if(ui.modal.cycle.length<400)ui.modal.cycle.push(id);render()}
+function perDel(){ui.modal.cycle.pop();render()}
+function perDone(i){
+  const m=ui.modal,name=m.name.trim(); if(!name){alert('이름을 먼저 적어 주세요');return}
+  const p={name:name.slice(0,20),shifts:JSON.parse(JSON.stringify(S.shifts.filter(x=>m.cycle.includes(x.id)))),segments:[{from:ymd(today()),cycle:m.cycle.slice(),index:i}],overrides:{}};
+  S.people=S.people.filter(x=>x.name!==p.name).concat([p]);save();ui.modal=null;render();
+}
+function mPerson(){
+  const m=ui.modal;
+  return `<h2 style="margin-top:0">지인 근무 넣기</h2>
+  <input type="text" maxlength="20" placeholder="이름이나 별명" value="${esc(m.name)}" oninput="ui.modal.name=this.value">
+  <p>되풀이되는 근무를 순서대로 누르세요</p>${cycleBuilder('perAdd','perDel',S.shifts)}
+  ${m.cycle.length?`<p><b>오늘은 이 중 몇 번째인가요? 누르면 저장돼요 (${m.cycle.length}일 주기)</b></p><div class="wrap">${m.cycle.map((id,i)=>badgeBtn(find(S.shifts,id),44,`perDone(${i})`)).join('')}</div>`:''}
+  <button class="btn" onclick="closeModal()">닫기</button>`;
+}
+
+/* ---------- 설정 ---------- */
+function vMore(){
+  return `<h1>설정</h1>
+  <button class="btn" onclick="ui.setup=true;render();window.scrollTo(0,0)">근무 순서 바꾸기 (지난 기록은 그대로)</button>
+  <button class="btn" onclick="ui.modal={t:'times'};render()">출퇴근 시간 · 알림 시각</button>
+  <label class="sw"><input type="checkbox" ${S.holidayOff?'checked':''} onchange="S.holidayOff=this.checked;save();render()"><span>공휴일에는 쉬어요</span></label>
+  <h2>근무 종류</h2><p class="sub">누르면 이름·색·시간을 고쳐요</p>
+  <div class="wrap">${S.shifts.map(x=>badgeBtn(x,44,`openShift('${x.id}')`)).join('')}<button class="txt" onclick="openShift('')">+ 새 근무</button></div>
+  <h2>알림 받기</h2>
+  <p class="sub">이 웹 판은 스스로 알람을 울리지 못해요. 대신 내 근무를 폰 캘린더에 넣으면, 폰 캘린더가 출근 전에 알려 줘요. 알람 시계처럼 크게 계속 울리지는 않으니, 일어나는 알람은 폰의 시계 앱에도 맞춰 두세요.</p>
+  <button class="btn" onclick="exportIcs(60)">내 근무를 폰 캘린더에 넣기 (오늘부터 60일)</button>
+  <p class="sub">근무가 바뀌면 다시 넣어 주세요. 같은 날 근무는 새것으로 바뀌어요. 일하는 날에서 쉬는 날로 바뀐 날의 일정은 폰 캘린더에서 직접 지워야 해요.</p>
+  <h2>화면 색</h2>
+  <div class="wrap">${['폰 설정대로','밝게','어둡게'].map((n,i)=>`<button class="chip${S.theme===i?' on':''}" onclick="S.theme=${i};save();render()">${n}</button>`).join('')}</div>
+  <h2>백업</h2>
+  <p class="sub">기록은 이 폰의 브라우저 안에만 저장돼요. 사파리 방문 기록을 지우면 같이 지워질 수 있으니 가끔 파일로 저장해 두세요.</p>
+  <div class="row"><button class="btn half" onclick="backup()">파일로 저장</button><button class="btn half" onclick="document.getElementById('file').click()">파일에서 되살리기</button></div>
+  <input id="file" type="file" accept=".json,application/json" style="display:none" onchange="restore(this)">
+  <button class="txt red" onclick="wipe()">모두 지우고 처음부터</button>
+  <p class="sub" style="margin-top:24px">교대근무 웹 시험판 1214 · 서버로 보내는 것 없음</p>`;
+}
+function mTimes(){
+  const used=new Set(S.segments.flatMap(s=>s.cycle).concat(Object.values(S.overrides)));
+  let l=S.shifts.filter(x=>x.work); const u=l.filter(x=>used.has(x.id)); if(u.length) l=u;
+  return `<h2 style="margin-top:0">출퇴근 시간 · 알림 시각</h2>
+  ${l.map(x=>`<div class="card" style="margin:8px 0"><div class="row">${badge(x,36)}<b class="grow">${esc(x.name)}</b></div>
+   <div class="row tm"><span>출근</span><input type="time" value="${x.start>=0?hm(x.start):''}" onchange="setTime('${x.id}','start',this.value)"></div><div class="row tm"><span>퇴근</span><input type="time" value="${x.end>=0?hm(x.end):''}" onchange="setTime('${x.id}','end',this.value)"></div>
+   <div class="row tm"><span>알림</span><span>출근</span><input type="number" inputmode="numeric" min="0" max="720" value="${x.before}" onchange="setBefore('${x.id}',this.value)"><span>분 전${x.start>=0?' ('+hm(mod(x.start-x.before,1440))+')':''}</span></div></div>`).join('')}
+  <p class="sub">알림 시각은 "폰 캘린더에 넣기"를 할 때 쓰여요. 바꾼 뒤에는 다시 넣어 주세요.</p>
+  <button class="btn fill" onclick="closeModal()">확인</button>`;
+}
+function setTime(id,f,v){const x=find(S.shifts,id),a=v.split(':').map(Number);if(!x||a.length<2||isNaN(a[0])||isNaN(a[1]))return;x[f]=a[0]*60+a[1];save();render()}
+function setBefore(id,v){const x=find(S.shifts,id),n=parseInt(v,10);if(!x)return;x.before=isNaN(n)?90:Math.min(720,Math.max(0,n));save();render()}
+
+function openShift(id){const x=id?find(S.shifts,id):{id:'',name:'',short:'',color:COLORS[5],work:true,start:540,end:1080,before:90};ui.modal={t:'shift',x:JSON.parse(JSON.stringify(x))};render()}
+function shiftSet(f,v){ui.modal.x[f]=v;render()}
+function shiftSave(){
+  const x=ui.modal.x;x.name=x.name.trim();x.short=x.short.trim().slice(0,2);if(!x.name||!x.short){alert('이름과 달력에 보일 글자를 적어 주세요');return}
+  if(!x.work){x.start=-1;x.end=-1}else if((x.start<0)!==(x.end<0)){alert('출근과 퇴근 시각을 둘 다 정해 주세요');return}
+  if(x.id){const i=S.shifts.findIndex(y=>y.id===x.id);S.shifts[i]=x}else{x.id='C'+Date.now();S.shifts.push(x)}
+  save();ui.modal=null;render();
+}
+function shiftDel(){
+  const id=ui.modal.x.id;
+  if(id==='O'||S.segments.some(s=>s.cycle.includes(id))||Object.values(S.overrides).includes(id)){alert('근무 순서나 달력에서 쓰고 있는 근무는 지울 수 없어요');return}
+  S.shifts=S.shifts.filter(y=>y.id!==id);save();ui.modal=null;render();
+}
+function mShift(){
+  const x=ui.modal.x;
+  return `<h2 style="margin-top:0">${x.id?'근무 고치기':'새 근무'}</h2>
+  <p>이름</p><input type="text" maxlength="20" value="${esc(x.name)}" oninput="ui.modal.x.name=this.value">
+  <p>달력에 보일 글자 (2자까지)</p><input type="text" maxlength="2" value="${esc(x.short)}" oninput="ui.modal.x.short=this.value">
+  <div class="wrap" style="margin:12px 0">${COLORS.map(c=>`<button class="dot" style="background:${c};${x.color===c?'outline:3px solid var(--fg);outline-offset:2px':''}" onclick="shiftSet('color','${c}')"></button>`).join('')}</div>
+  <label class="sw"><input type="checkbox" ${x.work?'checked':''} onchange="shiftSet('work',this.checked)"><span>일하는 날</span></label>
+  ${x.work?`<div class="row tm"><span>출근</span><input type="time" value="${x.start>=0?hm(x.start):''}" onchange="mTime('start',this.value)"></div><div class="row tm"><span>퇴근</span><input type="time" value="${x.end>=0?hm(x.end):''}" onchange="mTime('end',this.value)"></div>${x.start>=0&&x.end>=0&&x.end<=x.start?`<p class="sub">다음 날 ${hm(x.end)}에 끝나는 근무예요.</p>`:''}`:''}
+  <div class="row" style="margin-top:10px"><button class="btn half" onclick="closeModal()">취소</button><button class="btn half fill" onclick="shiftSave()">저장</button></div>
+  ${x.id?'<button class="txt red" onclick="shiftDel()">이 근무 지우기</button>':''}`;
+}
+function mTime(f,v){const a=v.split(':').map(Number);if(a.length<2||isNaN(a[0])||isNaN(a[1]))return;ui.modal.x[f]=a[0]*60+a[1];render()}
+
+function vModal(){
+  const m=ui.modal; if(!m) return '';
+  const body=m.t==='day'?mDay(m.k):m.t==='person'?mPerson():m.t==='times'?mTimes():m.t==='shift'?mShift():'';
+  return `<div class="ov" onclick="if(event.target===this)closeModal()"><div class="sheet">${body}</div></div>`;
+}
+
+/* ---------- 내보내기 ---------- */
+function download(name,type,text){
+  const blob=new Blob([text],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},4000);
+}
+function icsText(days){
+  const f=d=>d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'T'+p2(d.getHours())+p2(d.getMinutes())+'00',n=new Date(),t=today();
+  const stamp=n.getUTCFullYear()+p2(n.getUTCMonth()+1)+p2(n.getUTCDate())+'T'+p2(n.getUTCHours())+p2(n.getUTCMinutes())+p2(n.getUTCSeconds())+'Z';
+  const tx=s=>String(s).replace(/\\/g,'\\\\').replace(/([,;])/g,'\\$1').replace(/\r?\n/g,' ');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//shiftweb//KO','CALSCALE:GREGORIAN','METHOD:PUBLISH']; let n2=0;
+  for(let i=0;i<days;i++){
+    const d=add(t,i),x=mine(d); if(!timed(x)) continue;
+    const a=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,x.start); let len=x.end-x.start; if(len<=0) len+=1440;
+    const b=new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,x.start+len);
+    L.push('BEGIN:VEVENT','UID:shift-'+ymd(d)+'@shiftweb','DTSTAMP:'+stamp,'DTSTART:'+f(a),'DTEND:'+f(b),'SUMMARY:'+tx(x.name+' 근무'),
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+tx(x.name+' 출근 '+x.before+'분 전'),'TRIGGER:-PT'+x.before+'M','END:VALARM','END:VEVENT'); n2++;
+  }
+  L.push('END:VCALENDAR'); return [L.join('\r\n')+'\r\n',n2];
+}
+function exportIcs(days){const [t,n]=icsText(days);if(!n){alert('출퇴근 시간이 있는 근무가 없어요. 출퇴근 시간을 먼저 정해 주세요.');return}download('교대근무.ics','text/calendar;charset=utf-8',t)}
+function backup(){download('교대근무백업-'+ymd(today())+'.json','application/json',JSON.stringify(S))}
+function restore(el){
+  const f=el.files&&el.files[0]; if(!f) return; const r=new FileReader();
+  r.onload=()=>{try{const j=JSON.parse(r.result);if(!j||!Array.isArray(j.shifts)||!Array.isArray(j.segments))throw 0;if(confirm('이 파일의 기록으로 바꿀까요? 지금 기록은 사라져요.')){S=clean(j);save();ui.modal=null;ui.who=null;render()}}catch(e){alert('이 앱의 백업 파일이 아니에요')}el.value=''};
+  r.readAsText(f);
+}
+function wipe(){if(confirm('근무, 메모, 지인 근무를 모두 지우고 처음부터 할까요? 되돌릴 수 없어요.')){S=blank();save();ui={tab:0,ym:null,setup:false,grp:'2교대',cycle:[],picked:null,who:null,modal:null};render()}}
+
+// 자정이 지나거나 다시 열면 오늘 날짜로 맞춘다
+let lastDay=ymd(today());
+function tick(){const k=ymd(today());if(k!==lastDay){lastDay=k;if(!ui.modal)render()}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});setInterval(tick,60000);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
