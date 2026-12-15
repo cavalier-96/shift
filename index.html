@@ -69,7 +69,7 @@ label.sw{display:flex;align-items:center;gap:10px;padding:8px 0}label.sw input{w
 <script>
 'use strict';
 const KEY='shiftweb1';
-const VER='1215-4'; // 올릴 때마다 version.txt 와 같이 바꾼다
+const VER='1215-5'; // 올릴 때마다 version.txt 와 같이 바꾼다
 const DEF=[
  {id:'D',name:'주간',short:'주',color:'#C77700',work:true,start:420,end:1140,before:90},
  {id:'N',name:'야간',short:'야',color:'#3949AB',work:true,start:1140,end:420,before:90},
@@ -103,10 +103,10 @@ const hm=m=>p2(Math.floor(m/60)%24)+':'+p2(m%60);
 const dayText=d=>(d.getMonth()+1)+'월 '+d.getDate()+'일('+WEEK[d.getDay()]+')';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-function rotBlank(){return {on:false,names:['초번','둘번','셋번','넷번'],date:'',pos:0,jump:false,jdate:''}}
+function rotBlank(){return {on:false,names:['초번','둘번','셋번','넷번'],date:'',pos:0,jump:false,jdate:'',every:0}}
 function rotClean(r){const b=rotBlank();if(!r||typeof r!=='object')return b;const ok=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)?s:'';
   const n=Array.isArray(r.names)?r.names.map(x=>String(x).trim().slice(0,6)).filter(Boolean).slice(0,12):[];
-  if(n.length>=2)b.names=n; b.on=!!r.on; b.date=ok(r.date); b.jdate=ok(r.jdate); b.jump=!!r.jump;
+  if(n.length>=2)b.names=n; b.on=!!r.on; b.date=ok(r.date); b.jdate=ok(r.jdate); b.jump=!!r.jump; b.every=Number.isInteger(r.every)&&r.every>=2&&r.every<=400?r.every:0;
   b.pos=Number.isInteger(r.pos)?mod(r.pos,b.names.length):0; return b}
 function blank(){return {v:1,shifts:JSON.parse(JSON.stringify(DEF)),segments:[],overrides:{},notes:[],people:[],holidayOff:false,theme:0,tip:true,rot:rotBlank()}}
 function clean(j){ // 읽은 기록을 검사해 빠진 칸을 채운다
@@ -141,9 +141,12 @@ function mine(d){ // 그날 내 근무
 }
 /* 순번: 일하는 날마다 한 칸씩 도는 자리. 팀 근무표(바꾼 날·공휴일 쉼은 빼고) 기준으로 센다 */
 function baseWork(d){const id=idOn(S.segments,{},d),x=id&&find(S.shifts,id);return !!(x&&x.work)}
+function rotEvery(){ // 며칠마다 한 칸 더 넘기나. 0(자동)이면 근무 순서 두 바퀴
+  if(S.rot.every) return S.rot.every; const t=ymd(today()); let seg=null; for(const x of S.segments) if(x.from<=t&&(!seg||x.from>seg.from)) seg=x;
+  if(!seg) seg=S.segments[0]; const n=seg&&seg.cycle.length?seg.cycle.length*2:14; return Math.max(2,n)}
 function jumpsIn(a,b){ // a 다음 날부터 b 까지 사이에 '한 칸 더 넘기는 날'이 몇 번 있나 (a<=b)
   const r=S.rot; if(!r.jump||!r.jdate) return 0; const j=parse(r.jdate);
-  return Math.floor(diff(j,b)/14)-Math.floor(diff(j,a)/14)}
+  const e=rotEvery(); return Math.floor(diff(j,b)/e)-Math.floor(diff(j,a)/e)}
 function rotStep(d){return baseWork(d)?1+jumpPending(d):0}
 function jumpPending(d){ // 넘기는 날이 쉬는 날이면 그다음 첫 근무일에 넘긴다
   let p=add(d,-1),n=0; while(!baseWork(p)&&n<60){p=add(p,-1);n++} return jumpsIn(p,d)}
@@ -264,7 +267,7 @@ function mDay(k){
   return `<h2 style="margin-top:0">${dayText(d)}${HOL[k]?' <span class="red" style="font-size:15px">'+HOL[k]+'</span>':''}</h2>
   <b>이 날 근무 바꾸기 (누르면 바로 바뀌어요)</b>
   <div class="wrap" style="margin:10px 0;gap:12px">${S.shifts.map(x=>badgeBtn(x,44,`setDay('${k}','${x.id}')`,cur&&cur.id===x.id)).join('')}</div>
-  <p>지금: ${cur?esc(cur.name):'비어 있음'}${rotOn(d)?` · <b class="pri">순번 ${rotTxt(d)}</b>${rotOn(d).two?' <span class="sub">(2주 넘김으로 한 칸 더)</span>':''}`:''}</p>
+  <p>지금: ${cur?esc(cur.name):'비어 있음'}${rotOn(d)?` · <b class="pri">순번 ${rotTxt(d)}</b>${rotOn(d).two?' <span class="sub">(한 칸 더 넘긴 날)</span>':''}`:''}</p>
   ${S.overrides[k]?`<button class="txt" onclick="resetDay('${k}')">원래 근무로</button>`:''}
   <b style="display:block;margin-top:10px">메모</b>
   ${S.notes.filter(n=>n.date===k).map(n=>`<div class="note"><span>${esc(n.text)}</span><button class="txt red" onclick="delNote(${n.id})">삭제</button></div>`).join('')}
@@ -372,11 +375,11 @@ function mTime(f,v){const a=v.split(':').map(Number);if(a.length<2||isNaN(a[0])|
 function openRot(){const r=S.rot,t=ymd(today());if(!r.date){r.date=t}ui.modal={t:'rot'};render()}
 function rotSet(f,v){const r=S.rot;
   if(f==='names'){const n=String(v).split(/[,，、\s]+/).map(x=>x.trim().slice(0,6)).filter(Boolean).slice(0,12);if(n.length<2){alert('순번 이름을 두 개 넘게, 쉼표로 나눠 적어 주세요');render();return}r.names=n;r.pos=mod(r.pos,n.length)}
-  else if(f==='pos')r.pos=parseInt(v,10)||0; else if(f==='date'||f==='jdate'){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;r[f]=v} else r[f]=!!v;
+  else if(f==='pos')r.pos=parseInt(v,10)||0; else if(f==='every')r.every=parseInt(v,10)||0; else if(f==='date'||f==='jdate'){if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;r[f]=v} else r[f]=!!v;
   if(f==='jump'&&r.jump&&!r.jdate)r.jdate=r.date;
-  save(); if(f==='date'||f==='jdate'||f==='pos'){rotPreview()}else render()}
+  save(); if(f==='date'||f==='jdate'||f==='pos'||f==='every'){rotPreview()}else render()}
 function rotPreviewTxt(){const t=today(),a=[];for(let i=0;i<21&&a.length<6;i++){const d=add(t,i),v=rotOn(d);if(v)a.push(`${d.getMonth()+1}/${d.getDate()} ${esc(v.name)}${v.two?'*':''}`)}
-  const r=S.rot;let nj='';if(r.jump&&r.jdate){const j=parse(r.jdate),n=Math.floor(diff(j,t)/14)+(mod(diff(j,t),14)?1:0),d=add(j,n*14);nj=`<br>다음 넘기는 날: ${dayText(d)}${baseWork(d)?'':' (쉬는 날이라 그다음 근무일에 넘겨요)'}`}
+  const r=S.rot;let nj='';if(r.jump&&r.jdate){const e=rotEvery(),j=parse(r.jdate),n=Math.floor(diff(j,t)/e)+(mod(diff(j,t),e)?1:0),d=add(j,n*e);nj=`<br>다음 넘기는 날: ${dayText(d)}${baseWork(d)?'':' (쉬는 날이라 그다음 근무일에 넘겨요)'}`}
   return a.length?'앞으로: '+a.join(' · ')+(a.some(x=>x.endsWith('*'))?'<br>* 표는 한 칸 더 넘긴 날':'')+nj:'기준 날짜와 순번을 정하면 여기에 앞으로의 순번이 나와요'}
 function rotPreview(){const e=document.getElementById('rotpv');if(e)e.innerHTML=rotPreviewTxt()}
 function mRot(){const r=S.rot;
@@ -385,8 +388,9 @@ function mRot(){const r=S.rot;
   <div class="set"><label class="ln"><span>순번 보기</span><input type="checkbox" style="width:24px;height:24px" ${r.on?'checked':''} onchange="rotSet('on',this.checked)"></label>
   ${r.on?`<div class="ln"><span>기준 날짜</span><input type="date" value="${r.date}" onchange="rotSet('date',this.value)"></div>
   <div class="ln"><span>그날 내 순번</span><select onchange="rotSet('pos',this.value)">${r.names.map((n,i)=>`<option value="${i}"${i===r.pos?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
-  <label class="ln"><span>2주마다 한 칸 더<small>그날은 두 칸 넘어가요</small></span><input type="checkbox" style="width:24px;height:24px" ${r.jump?'checked':''} onchange="rotSet('jump',this.checked)"></label>
-  ${r.jump?`<div class="ln"><span>넘긴 날 하나<small>여기서 14일마다</small></span><input type="date" value="${r.jdate}" onchange="rotSet('jdate',this.value)"></div>`:''}`:''}</div>
+  <label class="ln"><span>가끔 한 칸 더 넘기기<small>그날은 두 칸 넘어가요</small></span><input type="checkbox" style="width:24px;height:24px" ${r.jump?'checked':''} onchange="rotSet('jump',this.checked)"></label>
+  ${r.jump?`<div class="ln"><span>얼마마다</span><select onchange="rotSet('every',this.value)">${[0,7,14,21,28].concat([0,7,14,21,28].includes(r.every)?[]:[r.every]).map(n=>`<option value="${n}"${n===r.every?' selected':''}>${n?n+'일마다':'근무 두 바퀴마다'}</option>`).join('')}</select></div>
+  <div class="ln"><span>넘긴 날 하나<small>여기서부터 세요</small></span><input type="date" value="${r.jdate}" onchange="rotSet('jdate',this.value)"></div>`:''}`:''}</div>
   ${r.on?`<p style="margin-top:12px">순번 이름 (도는 순서대로, 쉼표로 나눠서)</p><input type="text" value="${esc(r.names.join(', '))}" onchange="rotSet('names',this.value)">
   <p class="sub" id="rotpv" style="margin-top:10px">${rotPreviewTxt()}</p>
   <p class="sub">기준 날짜는 일한 날로 고르세요. 대타나 빈자리는 그날만의 일이라 계산에 넣지 않아요.</p>`:''}
