@@ -69,6 +69,7 @@ label.sw{display:flex;align-items:center;gap:10px;padding:8px 0}label.sw input{w
 <script>
 'use strict';
 const KEY='shiftweb1';
+const VER='1215-4'; // 올릴 때마다 version.txt 와 같이 바꾼다
 const DEF=[
  {id:'D',name:'주간',short:'주',color:'#C77700',work:true,start:420,end:1140,before:90},
  {id:'N',name:'야간',short:'야',color:'#3949AB',work:true,start:1140,end:420,before:90},
@@ -318,7 +319,7 @@ function vMore(){
   <div class="row"><button class="btn half" onclick="backup()">파일로 저장</button><button class="btn half" onclick="document.getElementById('file').click()">파일에서 되살리기</button></div>
   <input id="file" type="file" accept=".json,application/json" style="display:none" onchange="restore(this)">
   <button class="txt red" onclick="wipe()">모두 지우고 처음부터</button>
-  <p class="sub" style="margin-top:24px">교대근무 웹 시험판 1214 · 서버로 보내는 것 없음</p>`;
+  <p class="sub" style="margin-top:24px">교대근무 웹 시험판 ${VER} · 서버로 보내는 것 없음</p>`;
 }
 function mTimes(){
   const used=new Set(S.segments.flatMap(s=>s.cycle).concat(Object.values(S.overrides)));
@@ -430,6 +431,15 @@ let lastDay=ymd(today());
 function tick(){const k=ymd(today());if(k!==lastDay){lastDay=k;if(!ui.modal)render()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});setInterval(tick,60000);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+// 새 판이 올라왔으면 저장해 둔 옛 화면 대신 새 화면을 받는다 (열 때, 다시 돌아올 때)
+let verAt=0;
+function checkVer(){
+  if(!location.protocol.startsWith('http')||ui.modal||Date.now()-verAt<60000) return; verAt=Date.now();
+  fetch('version.txt?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(v=>{v=v.trim();
+    if(!/^[\w.-]{1,20}$/.test(v)||v===VER||new URLSearchParams(location.search).get('v')===v) return;
+    location.replace(location.pathname+'?v='+encodeURIComponent(v))}).catch(()=>{});
+}
+checkVer();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
 render();
 </script>
 </body>
